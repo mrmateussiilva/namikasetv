@@ -1,0 +1,659 @@
+<%= form_with(model: video, local: true, class: "upload-form", id: "chunked-upload-form") do |form| %>
+  <% if video.errors.any? %>
+    <div style="background-color: #dc2626; color: white; padding: 16px; border-radius: 8px; margin-bottom: 24px;">
+      <h3 style="margin-bottom: 8px;">⚠️ Erro no envio:</h3>
+      <ul style="margin: 0; padding-left: 20px;">
+        <% video.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="form-group">
+    <%= form.label :title, "Título do Vídeo", class: "form-label" %>
+    <%= form.text_field :title, 
+        class: "form-input", 
+        placeholder: "Digite um título atrativo para seu vídeo...",
+        required: true %>
+  </div>
+
+  <div class="form-group">
+    <%= form.label :description, "Descrição", class: "form-label" %>
+    <%= form.text_area :description, 
+        class: "form-textarea", 
+        placeholder: "Conte mais sobre seu vídeo... (opcional)",
+        rows: 4 %>
+  </div>
+
+  <div class="form-group file-upload-group">
+    <%= form.label :video_file, "Arquivo de Vídeo", class: "form-label" %>
+    <div class="modern-upload-area" id="chunked-upload-area">
+      <%= form.file_field :video_file, 
+          class: "hidden-file-input", 
+          accept: "video/*",
+          required: true,
+          id: "video-file-input" %>
+      
+      <div class="upload-zone" id="upload-zone">
+        <div class="upload-content">
+          <div class="upload-icon">
+            <i class="fas fa-cloud-upload-alt"></i>
+          </div>
+          <div class="upload-text">
+            <h3>Arraste seu vídeo aqui</h3>
+            <p>ou <span class="upload-link">clique para selecionar</span></p>
+            <div class="upload-formats">
+              <span class="format-tag">MP4</span>
+              <span class="format-tag">AVI</span>
+              <span class="format-tag">MOV</span>
+              <span class="format-tag">WebM</span>
+            </div>
+            <p class="upload-limit">Sem limite de tamanho • Upload em chunks</p>
+          </div>
+        </div>
+      </div>
+      
+      <div class="file-info" id="file-info" style="display: none;">
+        <div class="file-preview">
+          <video id="video-preview" controls style="width: 100%; max-height: 200px; border-radius: 8px;"></video>
+        </div>
+        <div class="file-details">
+          <div class="file-name" id="file-name"></div>
+          <div class="file-size" id="file-size"></div>
+          <div class="file-duration" id="file-duration"></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="change-file">Alterar arquivo</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Área de upload com chunks -->
+    <div class="chunked-upload-container" id="chunked-upload-container" style="display: none;">
+      <div class="upload-progress-container">
+        <div class="upload-progress-header">
+          <h4 id="upload-status">Preparando upload...</h4>
+          <span id="upload-speed">-</span>
+        </div>
+        
+        <!-- Barra de progresso principal -->
+        <div class="progress-container">
+          <div class="progress-bar">
+            <div class="progress-fill" id="upload-progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="progress-text" id="upload-progress-text">0% enviado</div>
+        </div>
+        
+        <!-- Informações do arquivo -->
+        <div class="file-info-container">
+          <div class="file-info-item">
+            <span class="info-label">📁 Arquivo:</span>
+            <span class="info-value" id="file-name">-</span>
+          </div>
+          <div class="file-info-item">
+            <span class="info-label">📊 Tamanho:</span>
+            <span class="info-value" id="file-size">-</span>
+          </div>
+          <div class="file-info-item">
+            <span class="info-label">🧩 Chunks:</span>
+            <span class="info-value" id="chunks-info">-</span>
+          </div>
+        </div>
+        
+        <!-- Progresso dos chunks individuais -->
+        <div class="chunks-progress" id="chunks-progress" style="display: none;">
+          <h5>Progresso dos Chunks:</h5>
+          <div class="chunks-grid" id="chunks-grid"></div>
+        </div>
+        
+        <!-- Controles de upload -->
+        <div class="upload-controls">
+          <button type="button" class="btn btn-outline" id="pause-upload" style="display: none;">⏸️ Pausar</button>
+          <button type="button" class="btn btn-outline" id="resume-upload" style="display: none;">▶️ Retomar</button>
+          <button type="button" class="btn btn-danger" id="cancel-upload" style="display: none;">❌ Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <%= form.label :thumbnail, "Thumbnail (opcional)", class: "form-label" %>
+    <%= form.file_field :thumbnail, 
+        class: "form-input", 
+        accept: "image/*" %>
+    <small class="form-help">Adicione uma imagem personalizada para o vídeo</small>
+  </div>
+
+  <div style="margin-top: 24px; display: flex; gap: 12px;">
+    <%= form.submit "🚀 Iniciar Upload", class: "btn btn-primary", id: "upload-submit", style: "flex: 1; padding: 12px; font-size: 16px;" %>
+    <%= link_to "Cancelar", videos_path, class: "btn btn-secondary", style: "padding: 12px 24px;" %>
+  </div>
+<% end %>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const fileInput = document.getElementById('video-file-input');
+  const uploadZone = document.getElementById('upload-zone');
+  const fileInfo = document.getElementById('file-info');
+  const videoPreview = document.getElementById('video-preview');
+  const changeFileBtn = document.getElementById('change-file');
+  
+  const uploadArea = document.getElementById('chunked-upload-area');
+  const chunkedContainer = document.getElementById('chunked-upload-container');
+  const uploadForm = document.getElementById('chunked-upload-form');
+  const submitButton = document.getElementById('upload-submit');
+  
+  const progressFill = document.getElementById('upload-progress-fill');
+  const progressText = document.getElementById('upload-progress-text');
+  const uploadStatus = document.getElementById('upload-status');
+  const uploadSpeed = document.getElementById('upload-speed');
+  
+  const fileName = document.getElementById('file-name');
+  const fileSize = document.getElementById('file-size');
+  const chunksInfo = document.getElementById('chunks-info');
+  const chunksProgress = document.getElementById('chunks-progress');
+  const chunksGrid = document.getElementById('chunks-grid');
+  
+  const pauseBtn = document.getElementById('pause-upload');
+  const resumeBtn = document.getElementById('resume-upload');
+  const cancelBtn = document.getElementById('cancel-upload');
+  
+  let currentFile = null;
+  let uploadSession = null;
+  let isUploading = false;
+  let isPaused = false;
+  let chunks = [];
+  let chunkSize = 5 * 1024 * 1024; // 5MB
+  let uploadedChunks = 0;
+  let startTime = null;
+
+  // Drag and drop functionality
+  uploadZone.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    uploadZone.classList.add('dragover');
+  });
+  
+  uploadZone.addEventListener('dragleave', function(e) {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+  });
+  
+  uploadZone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      fileInput.files = files;
+      handleFile(files[0]);
+    }
+  });
+  
+  // Click to upload
+  uploadZone.addEventListener('click', function() {
+    fileInput.click();
+  });
+  
+  // Change file button
+  changeFileBtn.addEventListener('click', function() {
+    fileInput.click();
+  });
+  
+  // File input change
+  fileInput.addEventListener('change', function(e) {
+    if (e.target.files.length > 0) {
+      handleFile(e.target.files[0]);
+    }
+  });
+  
+  function handleFile(file) {
+    // Show file info and hide upload zone
+    uploadZone.style.display = 'none';
+    fileInfo.style.display = 'block';
+    
+    // Update file details
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('file-size').textContent = formatFileSize(file.size);
+    
+    // Create video preview
+    const url = URL.createObjectURL(file);
+    videoPreview.src = url;
+    
+    // Get video duration
+    videoPreview.addEventListener('loadedmetadata', function() {
+      const duration = formatDuration(videoPreview.duration);
+      document.getElementById('file-duration').textContent = `Duração: ${duration}`;
+    });
+    
+    // Store file globally for upload
+    currentFile = file;
+  }
+  
+  function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+  
+  function formatDuration(seconds) {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = Math.floor(seconds % 60);
+    
+    if (hours > 0) {
+      return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+    return `${minutes}:${secs.toString().padStart(2, '0')}`;
+  }
+  
+  // Drag and drop
+  uploadArea.addEventListener('dragover', handleDragOver);
+  uploadArea.addEventListener('dragleave', handleDragLeave);
+  uploadArea.addEventListener('drop', handleDrop);
+  uploadArea.addEventListener('click', () => fileInput.click());
+  
+  fileInput.addEventListener('change', handleFileSelect);
+  
+  pauseBtn.addEventListener('click', pauseUpload);
+  resumeBtn.addEventListener('click', resumeUpload);
+  cancelBtn.addEventListener('click', cancelUpload);
+  
+  function handleDragOver(e) {
+    e.preventDefault();
+    uploadArea.classList.add('drag-over');
+  }
+  
+  function handleDragLeave(e) {
+    e.preventDefault();
+    uploadArea.classList.remove('drag-over');
+  }
+  
+  function handleDrop(e) {
+    e.preventDefault();
+    uploadArea.classList.remove('drag-over');
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      handleFile(files[0]);
+    }
+  }
+  
+  function handleFileSelect(e) {
+    if (e.target.files.length > 0) {
+      handleFile(e.target.files[0]);
+    }
+  }
+  
+  function handleFile(file) {
+    currentFile = file;
+    
+    // Valida se o título foi preenchido
+    const titleInput = document.querySelector('input[name="video[title]"]');
+    if (!titleInput.value.trim()) {
+      showNotification('Por favor, preencha o título do vídeo antes de fazer o upload.', 'warning');
+      return;
+    }
+    
+    // Mostra informações do arquivo
+    fileName.textContent = file.name;
+    fileSize.textContent = formatFileSize(file.size);
+    
+    // Calcula chunks
+    const totalChunks = Math.ceil(file.size / chunkSize);
+    chunksInfo.textContent = `${totalChunks} chunks de ${formatFileSize(chunkSize)}`;
+    
+    // Prepara chunks
+    chunks = [];
+    for (let i = 0; i < totalChunks; i++) {
+      const start = i * chunkSize;
+      const end = Math.min(start + chunkSize, file.size);
+      chunks.push({
+        index: i + 1,
+        start: start,
+        end: end,
+        size: end - start,
+        status: 'pending'
+      });
+    }
+    
+    // Mostra container de upload
+    chunkedContainer.style.display = 'block';
+    chunksProgress.style.display = 'block';
+    
+    // Cria grid de chunks
+    createChunksGrid();
+    
+    // Inicia upload automaticamente
+    startUpload();
+  }
+  
+  function createChunksGrid() {
+    chunksGrid.innerHTML = '';
+    chunks.forEach(chunk => {
+      const chunkElement = document.createElement('div');
+      chunkElement.className = 'chunk-item';
+      chunkElement.id = `chunk-${chunk.index}`;
+      chunkElement.innerHTML = `
+        <div class="chunk-number">${chunk.index}</div>
+        <div class="chunk-status pending">⏳</div>
+        <div class="chunk-size">${formatFileSize(chunk.size)}</div>
+      `;
+      chunksGrid.appendChild(chunkElement);
+    });
+  }
+  
+  async function startUpload() {
+    if (!currentFile) return;
+    
+    isUploading = true;
+    isPaused = false;
+    startTime = Date.now();
+    
+    // Atualiza UI
+    uploadStatus.textContent = 'Iniciando upload...';
+    submitButton.disabled = true;
+    pauseBtn.style.display = 'inline-block';
+    cancelBtn.style.display = 'inline-block';
+    
+    try {
+      // Primeiro, cria o vídeo no servidor
+      const videoResponse = await fetch('/videos', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+        },
+        body: JSON.stringify({
+          video: {
+            title: document.querySelector('input[name="video[title]"]').value,
+            description: document.querySelector('textarea[name="video[description]"]').value,
+            status: 'pending'
+          }
+        })
+      });
+      
+      if (!videoResponse.ok) {
+        const errorData = await videoResponse.json().catch(() => ({ message: 'Erro desconhecido' }));
+        throw new Error(errorData.message || 'Erro ao criar vídeo');
+      }
+      
+      const videoData = await videoResponse.json();
+      
+      if (videoData.status !== 'success') {
+        throw new Error(videoData.message || 'Erro ao criar vídeo');
+      }
+      
+      const videoId = videoData.id;
+      
+      // Inicia sessão de upload
+      const sessionResponse = await fetch(`/videos/${videoId}/upload_chunks`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+        }
+      });
+      
+      uploadSession = await sessionResponse.json();
+      
+      // Upload dos chunks
+      await uploadChunks(videoId);
+      
+    } catch (error) {
+      console.error('Erro no upload:', error);
+      uploadStatus.textContent = 'Erro no upload: ' + error.message;
+    }
+  }
+  
+  async function uploadChunks(videoId) {
+    const totalChunks = chunks.length;
+    
+    for (let i = 0; i < totalChunks; i++) {
+      if (isPaused) {
+        await waitForResume();
+      }
+      
+      if (!isUploading) break; // Upload cancelado
+      
+      const chunk = chunks[i];
+      await uploadSingleChunk(videoId, chunk, i + 1);
+      
+      uploadedChunks++;
+      updateProgress();
+    }
+    
+    if (isUploading && uploadedChunks === totalChunks) {
+      await completeUpload(videoId);
+    }
+  }
+  
+  async function uploadSingleChunk(videoId, chunk, chunkNumber) {
+    const chunkData = currentFile.slice(chunk.start, chunk.end);
+    
+    // Atualiza status do chunk
+    const chunkElement = document.getElementById(`chunk-${chunkNumber}`);
+    chunkElement.querySelector('.chunk-status').className = 'chunk-status uploading';
+    chunkElement.querySelector('.chunk-status').textContent = '📤';
+    
+    try {
+      const formData = new FormData();
+      formData.append('chunk_number', chunkNumber);
+      formData.append('total_chunks', chunks.length);
+      formData.append('file_data', chunkData);
+      formData.append('session_id', uploadSession.session_id);
+      
+      const response = await fetch(`/videos/${videoId}/upload_chunks`, {
+        method: 'POST',
+        headers: {
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+        },
+        body: formData
+      });
+      
+      if (response.ok) {
+        chunkElement.querySelector('.chunk-status').className = 'chunk-status completed';
+        chunkElement.querySelector('.chunk-status').textContent = '✅';
+        chunk.status = 'completed';
+      } else {
+        throw new Error('Erro ao enviar chunk');
+      }
+      
+    } catch (error) {
+      chunkElement.querySelector('.chunk-status').className = 'chunk-status failed';
+      chunkElement.querySelector('.chunk-status').textContent = '❌';
+      chunk.status = 'failed';
+      throw error;
+    }
+  }
+  
+  async function completeUpload(videoId) {
+    uploadStatus.textContent = 'Finalizando upload...';
+    
+    try {
+      const response = await fetch(`/videos/${videoId}/upload_chunks/complete`, {
+        method: 'POST',
+        headers: {
+          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+        }
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: 'Erro desconhecido' }));
+        throw new Error(errorData.message || 'Erro ao finalizar upload');
+      }
+      
+      const result = await response.json();
+      
+      if (result.status === 'success') {
+        uploadStatus.textContent = 'Upload concluído! Processamento iniciado...';
+        progressText.textContent = '100% - Processando vídeo...';
+        
+        // Redireciona para a página do vídeo
+        setTimeout(() => {
+          window.location.href = result.video_url;
+        }, 2000);
+      } else {
+        throw new Error(result.message || 'Erro ao finalizar upload');
+      }
+      
+    } catch (error) {
+      console.error('Erro ao finalizar upload:', error);
+      uploadStatus.textContent = 'Erro ao finalizar upload: ' + error.message;
+      showNotification('Erro ao finalizar upload: ' + error.message, 'error');
+    }
+  }
+  
+  function updateProgress() {
+    const progress = (uploadedChunks / chunks.length) * 100;
+    progressFill.style.width = progress + '%';
+    progressText.textContent = `${progress.toFixed(1)}% enviado`;
+    
+    // Calcula velocidade
+    if (startTime) {
+      const elapsed = (Date.now() - startTime) / 1000;
+      const uploadedBytes = uploadedChunks * chunkSize;
+      const speed = uploadedBytes / elapsed;
+      uploadSpeed.textContent = formatFileSize(speed) + '/s';
+    }
+    
+    uploadStatus.textContent = `Enviando chunk ${uploadedChunks + 1} de ${chunks.length}...`;
+  }
+  
+  function pauseUpload() {
+    isPaused = true;
+    pauseBtn.style.display = 'none';
+    resumeBtn.style.display = 'inline-block';
+    uploadStatus.textContent = 'Upload pausado';
+  }
+  
+  function resumeUpload() {
+    isPaused = false;
+    pauseBtn.style.display = 'inline-block';
+    resumeBtn.style.display = 'none';
+    uploadStatus.textContent = 'Retomando upload...';
+  }
+  
+  async function cancelUpload() {
+    isUploading = false;
+    isPaused = false;
+    
+    try {
+      // Se há uma sessão ativa, cancela o upload no servidor
+      if (uploadSession && uploadSession.session_id) {
+        await fetch(`/videos/${uploadSession.video_id}/upload_chunks/destroy_all`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+          },
+          body: JSON.stringify({
+            session_id: uploadSession.session_id
+          })
+        });
+      }
+      
+      // Limpa a interface
+      resetUploadInterface();
+      
+      uploadStatus.textContent = 'Upload cancelado';
+      showNotification('Upload cancelado com sucesso!', 'warning');
+      
+    } catch (error) {
+      console.error('Erro ao cancelar upload:', error);
+      uploadStatus.textContent = 'Erro ao cancelar upload';
+      showNotification('Erro ao cancelar upload', 'error');
+    }
+  }
+  
+  function resetUploadInterface() {
+    submitButton.disabled = false;
+    pauseBtn.style.display = 'none';
+    resumeBtn.style.display = 'none';
+    cancelBtn.style.display = 'none';
+    
+    // Reseta progresso
+    progressFill.style.width = '0%';
+    progressText.textContent = '0% enviado';
+    uploadSpeed.textContent = '-';
+    
+    // Limpa chunks
+    chunksGrid.innerHTML = '';
+    chunksProgress.style.display = 'none';
+    
+    // Reseta contadores
+    uploadedChunks = 0;
+    chunks = [];
+    currentFile = null;
+    uploadSession = null;
+  }
+  
+  function showNotification(message, type = 'info') {
+    // Cria notificação temporária
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.textContent = message;
+    
+    // Estilos da notificação
+    Object.assign(notification.style, {
+      position: 'fixed',
+      top: '20px',
+      right: '20px',
+      padding: '1rem 1.5rem',
+      borderRadius: '0.5rem',
+      color: 'white',
+      fontWeight: '500',
+      zIndex: '1000',
+      maxWidth: '400px',
+      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+      transform: 'translateX(100%)',
+      transition: 'transform 0.3s ease'
+    });
+    
+    // Cores baseadas no tipo
+    const colors = {
+      success: '#10b981',
+      warning: '#f59e0b',
+      error: '#ef4444',
+      info: '#3b82f6'
+    };
+    notification.style.backgroundColor = colors[type] || colors.info;
+    
+    document.body.appendChild(notification);
+    
+    // Anima entrada
+    setTimeout(() => {
+      notification.style.transform = 'translateX(0)';
+    }, 100);
+    
+    // Remove após 5 segundos
+    setTimeout(() => {
+      notification.style.transform = 'translateX(100%)';
+      setTimeout(() => {
+        document.body.removeChild(notification);
+      }, 300);
+    }, 5000);
+  }
+  
+  function waitForResume() {
+    return new Promise(resolve => {
+      const checkResume = () => {
+        if (!isPaused) {
+          resolve();
+        } else {
+          setTimeout(checkResume, 100);
+        }
+      };
+      checkResume();
+    });
+  }
+  
+  function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+});
+</script>

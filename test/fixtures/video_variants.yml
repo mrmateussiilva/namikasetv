@@ -1,0 +1,15 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  video: one
+  resolution: MyString
+  bitrate: 1
+  file_size: 1
+  status: MyString
+
+two:
+  video: two
+  resolution: MyString
+  bitrate: 1
+  file_size: 1
+  status: MyString

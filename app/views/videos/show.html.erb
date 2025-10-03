@@ -1,0 +1,318 @@
+<div class="video-player-container">
+  <div class="video-main">
+    <div class="video-player">
+      <% if @video.video_file.attached? %>
+        <div class="video-container">
+          <video id="main-video" controls preload="metadata" poster="<%= @video.thumbnail.attached? ? url_for(@video.thumbnail) : '' %>">
+            <source src="<%= url_for(@video.video_file) %>" type="video/mp4">
+            Seu navegador não suporta vídeos HTML5.
+          </video>
+          
+          <!-- Custom controls overlay -->
+          <%# <div class="video-controls-overlay" id="controls-overlay">
+            <div class="video-controls">
+              <div class="controls-left">
+                <button class="control-btn play-pause-btn" id="play-pause">
+                  <i class="fas fa-play"></i>
+                </button>
+                <div class="time-display">
+                  <span id="current-time">0:00</span>
+                  <span>/</span>
+                  <span id="duration">0:00</span>
+                </div>
+              </div> %>
+              
+              <div class="controls-center">
+                <div class="progress-container">
+                  <div class="progress-bar" id="progress-bar">
+                    <div class="progress-filled" id="progress-filled"></div>
+                    <div class="progress-handle" id="progress-handle"></div>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="controls-right">
+                <button class="control-btn volume-btn" id="volume-btn">
+                  <i class="fas fa-volume-up"></i>
+                </button>
+                <div class="volume-slider" id="volume-slider">
+                  <input type="range" min="0" max="100" value="100" id="volume-range">
+                </div>
+                <button class="control-btn fullscreen-btn" id="fullscreen-btn">
+                  <i class="fas fa-expand"></i>
+                </button>
+                <button class="control-btn settings-btn" id="settings-btn">
+                  <i class="fas fa-cog"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Quality selector -->
+          <div class="quality-selector" id="quality-selector" style="display: none;">
+            <div class="quality-options">
+              <button class="quality-btn" data-quality="auto">Auto</button>
+              <button class="quality-btn" data-quality="1080p">1080p</button>
+              <button class="quality-btn" data-quality="720p">720p</button>
+              <button class="quality-btn" data-quality="480p">480p</button>
+              <button class="quality-btn" data-quality="360p">360p</button>
+            </div>
+          </div>
+        </div>
+      <% else %>
+        <div style="display: flex; align-items: center; justify-content: center; height: 100%; background-color: var(--namikase-gray); color: var(--namikase-text-secondary);">
+          <div style="text-align: center;">
+            <i class="fas fa-video" style="font-size: 48px; margin-bottom: 16px;"></i>
+            <p>Vídeo ainda não disponível</p>
+          </div>
+        </div>
+      <% end %>
+    </div>
+    
+    <div class="video-info-panel">
+      <h1 class="video-title-large"><%= @video.title %></h1>
+      
+      <div class="video-actions-bar">
+        <button class="action-btn like-btn">
+          <i class="fas fa-thumbs-up"></i>
+          <span>2.1K</span>
+        </button>
+        <button class="action-btn">
+          <i class="fas fa-thumbs-down"></i>
+        </button>
+        <button class="action-btn">
+          <i class="fas fa-share"></i>
+          <span>Compartilhar</span>
+        </button>
+        <button class="action-btn">
+          <i class="fas fa-download"></i>
+          <span>Download</span>
+        </button>
+      </div>
+      
+      <div style="background-color: var(--namikase-gray); border-radius: 12px; padding: 16px; margin-bottom: 24px;">
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+          <div class="video-avatar" style="width: 48px; height: 48px; font-size: 20px;">
+            <i class="fas fa-user"></i>
+          </div>
+          <div style="flex: 1;">
+            <h3 style="color: var(--namikase-text); margin-bottom: 4px;">NamikaseTV</h3>
+            <p style="color: var(--namikase-text-secondary); font-size: 14px;">1.2K inscritos</p>
+          </div>
+          <button class="btn btn-primary">
+            <i class="fas fa-bell"></i>
+            Inscrever-se
+          </button>
+        </div>
+        
+        <div style="background-color: var(--namikase-dark); border-radius: 8px; padding: 12px;">
+          <p style="color: var(--namikase-text); line-height: 1.5; margin-bottom: 12px;">
+            <%= @video.description.present? ? @video.description : "Descrição não disponível." %>
+          </p>
+          
+          <div style="display: flex; gap: 16px; color: var(--namikase-text-secondary); font-size: 14px;">
+            <%# <span><%= @video.views || 0 visualizações</span> %>
+            <span><%= @video.created_at.strftime("%d/%m/%Y") %></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="video-sidebar">
+    <div class="related-videos">
+      <h3 style="color: var(--namikase-text); margin-bottom: 16px; font-size: 16px;">Próximos vídeos</h3>
+      
+      <% @videos.limit(5).each do |related_video| %>
+        <% next if related_video.id == @video.id %>
+        <div class="related-video" onclick="window.location.href='<%= video_path(related_video) %>'">
+          <div class="related-thumbnail">
+            <% if related_video.thumbnail.attached? %>
+              <%= image_tag related_video.thumbnail %>
+            <% else %>
+              <div style="display: flex; align-items: center; justify-content: center; background-color: var(--namikase-gray); color: var(--namikase-text-secondary);">
+                <i class="fas fa-play-circle" style="font-size: 24px;"></i>
+              </div>
+            <% end %>
+          </div>
+          
+          <div class="related-info">
+            <h4 class="related-title"><%= related_video.title %></h4>
+            <p class="related-channel">NamikaseTV</p>
+            <p class="related-meta">
+              <%= time_ago_in_words(related_video.created_at) %> atrás
+            </p>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top: 24px; padding: 16px; background-color: var(--namikase-gray); border-radius: 12px;">
+  <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+    <%= link_to "✏️ Editar", edit_video_path(@video), class: "btn btn-secondary" %>
+    <%= link_to "🗑️ Excluir", video_path(@video), 
+        method: :delete, 
+        data: { confirm: "Tem certeza que deseja excluir este vídeo?" },
+        class: "btn btn-danger" %>
+    
+    <% if @video.status.in?(['pending', 'processing']) && @video.upload_chunks.any? %>
+      <%= link_to "❌ Cancelar Upload", cancel_upload_video_path(@video), 
+          method: :patch,
+          data: { 
+            confirm: "Tem certeza que deseja cancelar este upload? Todos os chunks serão removidos.",
+            turbo_method: :patch
+          },
+          class: "btn btn-secondary" %>
+    <% end %>
+  </div>
+</div>
+
+<% unless @video.is_processed? %>
+<div style="margin-top: 24px; padding: 20px; background-color: var(--namikase-gray); border-radius: 12px; border-left: 4px solid var(--namikase-yellow);">
+  <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+    <i class="fas fa-cog fa-spin" style="color: var(--namikase-yellow); font-size: 20px;"></i>
+    <h3 style="color: var(--namikase-text); margin: 0;">Processando Vídeo</h3>
+  </div>
+  
+  <div style="margin-bottom: 12px;">
+    <div class="progress-container" style="height: 8px;">
+      <div class="progress-fill" id="progress-fill" style="width: <%= @video.processing_progress %>%"></div>
+    </div>
+  </div>
+  
+  <p id="progress-text" style="color: var(--namikase-text-secondary); margin: 0;">
+    <%= @video.processing_progress %>% concluído
+  </p>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const videoId = <%= @video.id %>;
+  const progressFill = document.getElementById('progress-fill');
+  const progressText = document.getElementById('progress-text');
+  
+  function updateProgress() {
+    fetch(`/videos/${videoId}/status`)
+      .then(response => response.json())
+      .then(data => {
+        progressFill.style.width = data.progress + '%';
+        progressText.textContent = data.progress + '% concluído';
+        
+        if (data.status === 'ready') {
+          progressText.textContent = 'Processamento concluído! Atualizando página...';
+          setTimeout(() => {
+            window.location.reload();
+          }, 2000);
+        } else if (data.status === 'failed') {
+          progressText.textContent = 'Erro no processamento. Tente novamente.';
+        }
+      })
+      .catch(error => {
+        console.error('Erro ao atualizar progresso:', error);
+      });
+  }
+  
+  // Atualiza progresso a cada 3 segundos
+  const interval = setInterval(updateProgress, 3000);
+  
+  // Para de atualizar quando o vídeo estiver pronto
+  if (<%= @video.status == 'ready' %>) {
+    clearInterval(interval);
+  }
+});
+
+  // Video player functionality
+  const video = document.getElementById('main-video');
+  if (video) {
+    const playPauseBtn = document.getElementById('play-pause');
+    const progressBar = document.getElementById('progress-bar');
+    const progressFilled = document.getElementById('progress-filled');
+    const progressHandle = document.getElementById('progress-handle');
+    const currentTimeEl = document.getElementById('current-time');
+    const durationEl = document.getElementById('duration');
+    const volumeBtn = document.getElementById('volume-btn');
+    const volumeRange = document.getElementById('volume-range');
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const settingsBtn = document.getElementById('settings-btn');
+    const qualitySelector = document.getElementById('quality-selector');
+    
+    // Play/Pause functionality
+    playPauseBtn.addEventListener('click', function() {
+      if (video.paused) {
+        video.play();
+        playPauseBtn.innerHTML = '<i class="fas fa-pause"></i>';
+      } else {
+        video.pause();
+        playPauseBtn.innerHTML = '<i class="fas fa-play"></i>';
+      }
+    });
+    
+    // Progress bar functionality
+    progressBar.addEventListener('click', function(e) {
+      const rect = progressBar.getBoundingClientRect();
+      const pos = (e.clientX - rect.left) / rect.width;
+      video.currentTime = pos * video.duration;
+    });
+    
+    // Update progress bar
+    video.addEventListener('timeupdate', function() {
+      const progress = (video.currentTime / video.duration) * 100;
+      progressFilled.style.width = progress + '%';
+      progressHandle.style.left = progress + '%';
+      currentTimeEl.textContent = formatTime(video.currentTime);
+    });
+    
+    // Update duration
+    video.addEventListener('loadedmetadata', function() {
+      durationEl.textContent = formatTime(video.duration);
+    });
+    
+    // Volume control
+    volumeRange.addEventListener('input', function() {
+      video.volume = this.value / 100;
+      if (this.value == 0) {
+        volumeBtn.innerHTML = '<i class="fas fa-volume-mute"></i>';
+      } else if (this.value < 50) {
+        volumeBtn.innerHTML = '<i class="fas fa-volume-down"></i>';
+      } else {
+        volumeBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
+      }
+    });
+    
+    // Fullscreen functionality
+    fullscreenBtn.addEventListener('click', function() {
+      if (!document.fullscreenElement) {
+        video.requestFullscreen();
+        fullscreenBtn.innerHTML = '<i class="fas fa-compress"></i>';
+      } else {
+        document.exitFullscreen();
+        fullscreenBtn.innerHTML = '<i class="fas fa-expand"></i>';
+      }
+    });
+    
+    // Settings/Quality selector
+    settingsBtn.addEventListener('click', function() {
+      qualitySelector.style.display = qualitySelector.style.display === 'none' ? 'block' : 'none';
+    });
+    
+    // Quality selection
+    document.querySelectorAll('.quality-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.quality-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        qualitySelector.style.display = 'none';
+      });
+    });
+    
+    // Format time helper
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+  }
+});
+</script>
+<% end %>

@@ -1,0 +1,57 @@
+<div class="videos-grid">
+  <% @videos.each do |video| %>
+    <div class="video-card" onclick="window.location.href='<%= video_path(video) %>'">
+      <div class="video-thumbnail">
+      <%# <h1>teste</h1> %>
+        <% if video.thumbnail.attached? %>
+          <%= image_tag video.thumbnail, class: "thumbnail-img" %>
+        <% else %>
+          <div class="placeholder-thumbnail" style="display: flex; align-items: center; justify-content: center; background-color: var(--namikase-gray); color: var(--namikase-text-secondary);">
+            <i class="fas fa-play-circle" style="font-size: 64px; text: center; color: gray; margin-top: 72px;"></i>
+          </div>
+        <% end %>
+        
+        <% if video.video_file.attached? %>
+          <div class="video-duration">
+            <%= video.video_duration %>
+          </div>
+        <% end %>
+        
+        <% unless video.is_processed? %>
+          <div class="status-progress" style="position: absolute; bottom: 8px; left: 8px; right: 8px;">
+            <div class="progress-container">
+              <div class="progress-fill" style="width: <%= video.processing_progress %>%"></div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+      
+      <div class="video-info">
+        <div class="video-avatar">
+          <i class="fas fa-user"></i>
+        </div>
+        
+        <div class="video-details">
+          <h3 class="video-title"><%= video.title %></h3>
+          <p class="video-channel">NamikaseTV</p>
+          <p class="video-meta">
+            <%= video.status.humanize %> • 
+            <%= time_ago_in_words(video.created_at) %> atrás
+            <% if video.video_file.attached? %>
+              • <%= number_to_human_size(video.video_file.byte_size) %>
+            <% end %>
+          </p>
+        </div>
+      </div>
+    </div>
+  <% end %>
+</div>
+
+<% if @videos.empty? %>
+  <div style="text-align: center; padding: 60px 20px; color: var(--namikase-text-secondary);">
+    <i class="fas fa-video" style="font-size: 64px; margin-bottom: 16px; color: var(--namikase-gray);"></i>
+    <h2 style="color: var(--namikase-text); margin-bottom: 8px;">Nenhum vídeo encontrado</h2>
+    <p style="margin-bottom: 24px;">Comece enviando seu primeiro vídeo!</p>
+    <%= link_to "📤 Enviar Vídeo", new_video_path, class: "btn btn-primary" %>
+  </div>
+<% end %>

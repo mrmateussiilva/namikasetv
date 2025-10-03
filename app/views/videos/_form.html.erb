@@ -1,0 +1,133 @@
+<%= form_with(model: video, local: true, multipart: true, class: "upload-form") do |form| %>
+  <% if video.errors.any? %>
+    <div class="error-container">
+      <h3 class="error-title">⚠️ Erro no envio:</h3>
+      <ul class="error-list">
+        <% video.errors.full_messages.each do |message| %>
+          <li class="error-item"><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="form-group">
+    <%= form.label :title, "Título do Vídeo", class: "form-label" %>
+    <%= form.text_field :title, 
+        class: "form-input", 
+        placeholder: "Digite um título atrativo para seu vídeo...",
+        required: true %>
+  </div>
+
+  <div class="form-group">
+    <%= form.label :description, "Descrição", class: "form-label" %>
+    <%= form.text_area :description, 
+        class: "form-textarea", 
+        placeholder: "Conte mais sobre seu vídeo... (opcional)",
+        rows: 4 %>
+  </div>
+
+  <div class="form-group file-upload-group">
+    <%= form.label :video_file, "Arquivo de Vídeo", class: "form-label" %>
+    <div class="file-upload-container">
+      <%= form.file_field :video_file, 
+          class: "file-input", 
+          accept: "video/*",
+          required: true %>
+      <div class="file-upload-display">
+        <div class="file-upload-icon">🎬</div>
+        <div class="file-upload-text">
+          <span class="file-upload-main">Clique para selecionar ou arraste um vídeo</span>
+          <span class="file-upload-sub">Formatos: MP4, AVI, MOV, WMV, FLV, WebM (máx. 500MB)</span>
+        </div>
+      </div>
+    </div>
+    <div class="file-preview" id="file-preview" style="display: none;">
+      <div class="file-info">
+        <span class="file-name"></span>
+        <span class="file-size"></span>
+      </div>
+      <button type="button" class="remove-file" id="remove-file">✕</button>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <%= form.label :thumbnail, "Thumbnail (opcional)", class: "form-label" %>
+    <%= form.file_field :thumbnail, 
+        class: "form-input", 
+        accept: "image/*" %>
+    <small class="form-help">Adicione uma imagem personalizada para o vídeo</small>
+  </div>
+
+  <div class="form-actions">
+    <%= form.submit "🚀 Enviar Vídeo", class: "btn btn-primary btn-large" %>
+    <%= link_to "Cancelar", videos_path, class: "btn btn-outline" %>
+  </div>
+<% end %>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const fileInput = document.querySelector('.file-input');
+  const fileUploadDisplay = document.querySelector('.file-upload-display');
+  const filePreview = document.getElementById('file-preview');
+  const fileName = document.querySelector('.file-name');
+  const fileSize = document.querySelector('.file-size');
+  const removeFileBtn = document.getElementById('remove-file');
+
+  // Drag and drop functionality
+  fileUploadDisplay.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    fileUploadDisplay.classList.add('drag-over');
+  });
+
+  fileUploadDisplay.addEventListener('dragleave', function(e) {
+    e.preventDefault();
+    fileUploadDisplay.classList.remove('drag-over');
+  });
+
+  fileUploadDisplay.addEventListener('drop', function(e) {
+    e.preventDefault();
+    fileUploadDisplay.classList.remove('drag-over');
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      fileInput.files = files;
+      updateFilePreview(files[0]);
+    }
+  });
+
+  // File input change
+  fileInput.addEventListener('change', function(e) {
+    if (e.target.files.length > 0) {
+      updateFilePreview(e.target.files[0]);
+    }
+  });
+
+  // Remove file
+  removeFileBtn.addEventListener('click', function() {
+    fileInput.value = '';
+    filePreview.style.display = 'none';
+    fileUploadDisplay.style.display = 'flex';
+  });
+
+  // Click to select file
+  fileUploadDisplay.addEventListener('click', function() {
+    fileInput.click();
+  });
+
+  function updateFilePreview(file) {
+    fileName.textContent = file.name;
+    fileSize.textContent = formatFileSize(file.size);
+    filePreview.style.display = 'flex';
+    fileUploadDisplay.style.display = 'none';
+  }
+
+  function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+});
+</script>
+

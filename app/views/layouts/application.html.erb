@@ -19,9 +19,116 @@
 
     <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   </head>
 
   <body>
-    <%= yield %>
+    <!-- Header estilo YouTube -->
+    <header class="youtube-header">
+      <div class="header-left">
+        <button class="menu-btn" id="menu-toggle">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div class="logo">
+          <i class="fas fa-play-circle"></i>
+          <span>NamikaseTV</span>
+        </div>
+      </div>
+      
+      <div class="header-center">
+        <div class="search-container">
+          <input type="text" placeholder="Pesquisar" class="search-input" id="search-input">
+          <button class="search-btn" id="search-btn">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+      </div>
+      
+      <div class="header-right">
+        <button class="upload-btn" onclick="window.location.href='<%= new_video_path %>'">
+          <i class="fas fa-plus"></i>
+        </button>
+        <button class="notifications-btn">
+          <i class="fas fa-bell"></i>
+        </button>
+        <div class="user-avatar">
+          <i class="fas fa-user"></i>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sidebar estilo YouTube -->
+    <aside class="youtube-sidebar" id="sidebar">
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <a href="<%= videos_path %>" class="nav-item <%= 'active' if current_page?(videos_path) %>">
+            <i class="fas fa-home"></i>
+            <span>Início</span>
+          </a>
+          <a href="#" class="nav-item">
+            <i class="fas fa-fire"></i>
+            <span>Em alta</span>
+          </a>
+          <a href="#" class="nav-item">
+            <i class="fas fa-play"></i>
+            <span>Inscrições</span>
+          </a>
+        </div>
+        
+        <div class="nav-section">
+          <h3 class="nav-section-title">Biblioteca</h3>
+          <a href="#" class="nav-item">
+            <i class="fas fa-clock"></i>
+            <span>Histórico</span>
+          </a>
+          <a href="#" class="nav-item">
+            <i class="fas fa-clock"></i>
+            <span>Ver mais tarde</span>
+          </a>
+          <a href="#" class="nav-item">
+            <i class="fas fa-thumbs-up"></i>
+            <span>Vídeos curtidos</span>
+          </a>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main-content">
+      <%= yield %>
+    </main>
+
+    <!-- JavaScript para funcionalidades do header -->
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+        // Toggle sidebar
+        const menuToggle = document.getElementById('menu-toggle');
+        const sidebar = document.getElementById('sidebar');
+        
+        menuToggle.addEventListener('click', function() {
+          sidebar.classList.toggle('collapsed');
+        });
+
+        // Search functionality
+        const searchBtn = document.getElementById('search-btn');
+        const searchInput = document.getElementById('search-input');
+        
+        searchBtn.addEventListener('click', function() {
+          const query = searchInput.value.trim();
+          if (query) {
+            // Implementar busca
+            console.log('Buscar:', query);
+          }
+        });
+        
+        searchInput.addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') {
+            searchBtn.click();
+          }
+        });
+      });
+    </script>
   </body>
 </html>

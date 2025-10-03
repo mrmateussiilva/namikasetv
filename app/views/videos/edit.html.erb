@@ -1,0 +1,13 @@
+<div class="upload-container">
+  <div class="upload-header">
+    <h1 class="upload-title">✏️ Editar Vídeo</h1>
+    <p class="upload-subtitle">Atualize as informações do seu vídeo</p>
+  </div>
+
+  <%= render "form", video: @video %>
+
+  <div class="upload-footer">
+    <%= link_to "← Voltar para vídeo", @video, class: "btn btn-secondary" %>
+    <%= link_to "← Voltar para lista", videos_path, class: "btn btn-outline" %>
+  </div>
+</div>
